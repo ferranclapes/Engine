@@ -10,6 +10,7 @@
 
 #include <shellapi.h>
 
+#include <dxgi1_3.h>
 #include "dxgidebug.h"
 
 #include "Keyboard.h"
@@ -42,7 +43,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     UNREFERENCED_PARAMETER(hPrevInstance);
     UNREFERENCED_PARAMETER(lpCmdLine);
 
-    // TODO: Place code here.
+    //TODO: add code here
 
     // Initialize global strings
     LoadStringW(hInstance, IDS_APP_TITLE, szTitle, MAX_LOADSTRING);
@@ -75,6 +76,13 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
     }
 
     delete app;
+
+
+    ComPtr<IDXGIDebug> dxgiControler;
+    if (SUCCEEDED(DXGIGetDebugInterface1(0, IID_PPV_ARGS(&dxgiControler))))
+    {
+        dxgiControler->ReportLiveObjects(DXGI_DEBUG_ALL, DXGI_DEBUG_RLO_ALL);
+    }
 
 
     return (int) msg.wParam;
