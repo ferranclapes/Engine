@@ -1,24 +1,27 @@
 #include "Globals.h"
 #include "ModuleD3D12.h"
 
-bool ModuleD3D12::init() {
+bool ModuleD3D12::init() 
+{
     // Enable the debug layer
-    #if (defined(_DEBUG))
-        ComPtr<ID3D12Debug> debugInterface;
-        if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debugInterface))))
-        {
-            debugInterface->EnableDebugLayer();
-        }
-        else {
-            LOG("D3D12 debug layer is unavailable");
-        }
-    #endif
+#if (defined(_DEBUG))
+    ComPtr<ID3D12Debug> debugInterface;
+    if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&debugInterface))))
+    {
+        debugInterface->EnableDebugLayer();
+    }
+    else {
+        LOG("D3D12 debug layer is unavailable");
+    }
+#endif
 
-    #if defined(_DEBUG)
-		int factoryFlag = DXGI_CREATE_FACTORY_DEBUG;
-    #else
-        int factoryFlag = 0;
-    #endif
+#if defined(_DEBUG)
+	int factoryFlag = DXGI_CREATE_FACTORY_DEBUG;
+#else
+    int factoryFlag = 0;
+#endif
+
+	getWindowSize();
 
     if (FAILED(CreateDXGIFactory2(factoryFlag, IID_PPV_ARGS(&factory))))
     {
@@ -38,13 +41,125 @@ bool ModuleD3D12::init() {
 		return false;
 	}
 
-    #if defined(_DEBUG)
-        ComPtr<ID3D12InfoQueue> infoQueue;
-	    device.As(&infoQueue);
-        infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_CORRUPTION, TRUE);
-        infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, TRUE);
-        infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_WARNING, TRUE);
-    #endif
+	if (!createCommandAllocator())
+	{
+		LOG("Failed to create command allocator");
+		return false;
+	}
+
+	if (!createCommandList())
+	{
+		LOG("Failed to create command list");
+		return false;
+	}
+
+	if (!createCommandQueue())
+	{
+		LOG("Failed to create command queue");
+		return false;
+	}
+
+	if (!createSwapChain())
+	{
+		LOG("Failed to create swap chain");
+		return false;
+	}
+
+	if (!createFence())
+	{
+		LOG("Failed to create fence");
+		return false;
+	}
+
+#if defined(_DEBUG)
+    ComPtr<ID3D12InfoQueue> infoQueue;
+	device.As(&infoQueue);
+    infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_CORRUPTION, TRUE);
+    infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, TRUE);
+    infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_WARNING, TRUE);
+#endif
+
+	event = CreateEvent(nullptr, FALSE, FALSE, nullptr);
+
+	commandList->Close();
 
     return true;
+}
+
+void ModuleD3D12::preRender()
+{
+    if (frameCounter != 0)
+    {
+        HRESULT hr = fence->SetEventOnCompletion(frameCounter, event);
+		DWORD waitResult = WaitForSingleObject(event, INFINITE);
+    }
+
+	commandAllocator->Reset();
+}
+
+void ModuleD3D12::render()
+{
+
+}
+
+void ModuleD3D12::postRender()
+{
+    ++frameCounter;
+	HRESULT hr = commandQueue->Signal(fence.Get(), frameCounter);
+}
+
+bool ModuleD3D12::createCommandAllocator() {
+	return SUCCEEDED(device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocator)));
+}
+
+bool ModuleD3D12::createCommandList() {
+
+	UINT nodeMask = 0; // Set to 0 for single GPU operation
+	D3D12_COMMAND_LIST_TYPE type = D3D12_COMMAND_LIST_TYPE_DIRECT;
+
+	return SUCCEEDED(device->CreateCommandList(nodeMask, type, commandAllocator.Get(), nullptr,IID_PPV_ARGS(&commandList)));
+}
+
+bool ModuleD3D12::createCommandQueue() {
+	D3D12_COMMAND_QUEUE_DESC queueDesc = {};
+	queueDesc.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
+    queueDesc.Priority = D3D12_COMMAND_QUEUE_PRIORITY_NORMAL;
+    queueDesc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;
+
+    return SUCCEEDED(device->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&commandQueue)));
+}
+
+bool ModuleD3D12::createSwapChain() {
+	DXGI_SWAP_CHAIN_DESC1 swapChainDesc = {};
+
+	swapChainDesc.Width = windowWidth;
+	swapChainDesc.Height = windowHeight;
+	swapChainDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+	swapChainDesc.Stereo = FALSE;
+	swapChainDesc.SampleDesc = { 1, 0 };
+	swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+	swapChainDesc.BufferCount = 2;
+	swapChainDesc.Scaling = DXGI_SCALING_STRETCH;
+	swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+	swapChainDesc.AlphaMode = DXGI_ALPHA_MODE_UNSPECIFIED;
+	swapChainDesc.Flags = 0;
+
+	ComPtr<IDXGISwapChain1> swapChain1;
+
+	if (FAILED(factory->CreateSwapChainForHwnd(commandQueue.Get(), hwnd, &swapChainDesc, nullptr, nullptr, &swapChain1))) {
+		return false;
+	}
+
+	return SUCCEEDED(swapChain1.As(&swapChain));
+}
+
+bool ModuleD3D12::createFence() {
+	return SUCCEEDED(device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence)));
+}
+
+void ModuleD3D12::getWindowSize() {
+	RECT clientRect;
+	GetClientRect(hwnd, &clientRect);
+	windowWidth = clientRect.right - clientRect.left;
+	windowHeight = clientRect.bottom - clientRect.top;
 }
