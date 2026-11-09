@@ -10,10 +10,16 @@ public:
 	bool init() override;
 
 	void preRender() override;
-	void render() override;
+	void render() override {};
+	void present();
 	void postRender() override;
 
 	ID3D12GraphicsCommandList* getCommandList() { return commandList.Get(); }
+	ID3D12CommandAllocator* getCommandAllocator() { return commandAllocators[currentBackBufferIndex].Get(); }
+	ID3D12CommandQueue* getCommandQueue() { return commandQueue.Get(); }
+	ID3D12Resource* getCurrentBackBuffer() { return backBuffers[currentBackBufferIndex].Get(); }
+
+	D3D12_CPU_DESCRIPTOR_HANDLE getCurrentBackBufferRTV();
 
 private:
 	HWND hwnd;
@@ -24,21 +30,29 @@ private:
 	ComPtr<IDXGIAdapter> adapter;
 	ComPtr<ID3D12Device5> device;
 
-	int frameCounter = 0;
 	HANDLE event;
 	ComPtr<ID3D12Fence> fence;
+	unsigned fenceValues[FRAMES_IN_FLIGHT] = {0, 0, 0};
+	unsigned fenceValue = 0;
 
-	ComPtr<ID3D12CommandAllocator> commandAllocator;
+	ComPtr<ID3D12CommandAllocator> commandAllocators[FRAMES_IN_FLIGHT];
 	ComPtr<ID3D12GraphicsCommandList> commandList;
 	ComPtr<ID3D12CommandQueue> commandQueue;
 
+	ComPtr<ID3D12DescriptorHeap> rtvHeap;
+	ComPtr<ID3D12Resource> backBuffers[FRAMES_IN_FLIGHT];
+
 	ComPtr<IDXGISwapChain4> swapChain;
+
+	unsigned currentBackBufferIndex = 0;
 
 
 private:
 	bool createCommandAllocator();
 	bool createCommandList();
 	bool createCommandQueue();
+
+	bool cretateRenderTargets();
 
 	bool createSwapChain();
 	bool createFence();

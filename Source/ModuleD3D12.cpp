@@ -65,6 +65,12 @@ bool ModuleD3D12::init()
 		return false;
 	}
 
+	if (!cretateRenderTargets())
+	{
+		LOG("Failed to create render targets");
+		return false;
+	}
+
 	if (!createFence())
 	{
 		LOG("Failed to create fence");
@@ -88,28 +94,35 @@ bool ModuleD3D12::init()
 
 void ModuleD3D12::preRender()
 {
-    if (frameCounter != 0)
-    {
-        HRESULT hr = fence->SetEventOnCompletion(frameCounter, event);
-		DWORD waitResult = WaitForSingleObject(event, INFINITE);
-    }
+	currentBackBufferIndex = swapChain->GetCurrentBackBufferIndex();
 
-	commandAllocator->Reset();
+	if (fenceValues[currentBackBufferIndex] != 0) 
+	{
+		fence->SetEventOnCompletion(fenceValues[currentBackBufferIndex], event);
+		WaitForSingleObject(event, INFINITE);
+	}
+
+	commandAllocators[currentBackBufferIndex]->Reset();
 }
 
-void ModuleD3D12::render()
+void ModuleD3D12::present() 
 {
-
+	swapChain->Present(1, 0);
 }
 
 void ModuleD3D12::postRender()
 {
-    ++frameCounter;
-	HRESULT hr = commandQueue->Signal(fence.Get(), frameCounter);
+	commandQueue->Signal(fence.Get(), ++fenceValue);
+	fenceValues[currentBackBufferIndex] = fenceValue;
 }
 
 bool ModuleD3D12::createCommandAllocator() {
-	return SUCCEEDED(device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocator)));
+	bool ok = true;
+	for (unsigned i = 0; ok && i < FRAMES_IN_FLIGHT; ++i) {
+		ok = SUCCEEDED(device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&commandAllocators[i])));
+	}
+
+	return ok;
 }
 
 bool ModuleD3D12::createCommandList() {
@@ -117,7 +130,7 @@ bool ModuleD3D12::createCommandList() {
 	UINT nodeMask = 0; // Set to 0 for single GPU operation
 	D3D12_COMMAND_LIST_TYPE type = D3D12_COMMAND_LIST_TYPE_DIRECT;
 
-	return SUCCEEDED(device->CreateCommandList(nodeMask, type, commandAllocator.Get(), nullptr,IID_PPV_ARGS(&commandList)));
+	return SUCCEEDED(device->CreateCommandList(nodeMask, type, commandAllocators[0].Get(), nullptr, IID_PPV_ARGS(&commandList)));
 }
 
 bool ModuleD3D12::createCommandQueue() {
@@ -129,6 +142,29 @@ bool ModuleD3D12::createCommandQueue() {
     return SUCCEEDED(device->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&commandQueue)));
 }
 
+bool ModuleD3D12::cretateRenderTargets() {
+	D3D12_DESCRIPTOR_HEAP_DESC desc = {};
+	desc.NumDescriptors = FRAMES_IN_FLIGHT;
+	desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
+	
+	if (FAILED(device->CreateDescriptorHeap(&desc, IID_PPV_ARGS(&rtvHeap)))) {
+		return false;
+	}
+
+	D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = rtvHeap->GetCPUDescriptorHandleForHeapStart();
+	UINT rtvDescriptorSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+
+	for (UINT i = 0; i < FRAMES_IN_FLIGHT; ++i) {
+		if (FAILED(swapChain->GetBuffer(i, IID_PPV_ARGS(&backBuffers[i])))) {
+			return false;
+		}
+		backBuffers[i]->SetName(L"BackBuffer");
+		device->CreateRenderTargetView(backBuffers[i].Get(), nullptr, rtvHandle);
+		rtvHandle.ptr += rtvDescriptorSize;
+	}
+	return true;
+}
+
 bool ModuleD3D12::createSwapChain() {
 	DXGI_SWAP_CHAIN_DESC1 swapChainDesc = {};
 
@@ -138,7 +174,7 @@ bool ModuleD3D12::createSwapChain() {
 	swapChainDesc.Stereo = FALSE;
 	swapChainDesc.SampleDesc = { 1, 0 };
 	swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-	swapChainDesc.BufferCount = 2;
+	swapChainDesc.BufferCount = FRAMES_IN_FLIGHT;
 	swapChainDesc.Scaling = DXGI_SCALING_STRETCH;
 	swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
 	swapChainDesc.AlphaMode = DXGI_ALPHA_MODE_UNSPECIFIED;
@@ -162,4 +198,8 @@ void ModuleD3D12::getWindowSize() {
 	GetClientRect(hwnd, &clientRect);
 	windowWidth = clientRect.right - clientRect.left;
 	windowHeight = clientRect.bottom - clientRect.top;
+}
+
+D3D12_CPU_DESCRIPTOR_HANDLE ModuleD3D12::getCurrentBackBufferRTV() {
+	return CD3DX12_CPU_DESCRIPTOR_HANDLE(rtvHeap->GetCPUDescriptorHandleForHeapStart(), currentBackBufferIndex * device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV));
 }
