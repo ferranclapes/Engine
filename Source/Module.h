@@ -40,4 +40,8 @@ public:
 	{ 
 		return true; 
 	}
+
+	virtual void resize(unsigned new_width, unsigned new_height)
+	{
+	}
 };

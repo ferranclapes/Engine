@@ -1,5 +1,9 @@
 #include "Globals.h"
 #include "ModuleD3D12.h"
+#include "ImGuiPass.h"
+
+
+ModuleD3D12::ModuleD3D12(HWND hwnd_) : hwnd(hwnd_) {}
 
 bool ModuleD3D12::init() 
 {
@@ -77,6 +81,8 @@ bool ModuleD3D12::init()
 		return false;
 	}
 
+	gui = new ImGuiPass(device.Get(), hwnd, {}, {});
+
 #if defined(_DEBUG)
     ComPtr<ID3D12InfoQueue> infoQueue;
 	device.As(&infoQueue);
@@ -102,7 +108,22 @@ void ModuleD3D12::preRender()
 		WaitForSingleObject(event, INFINITE);
 	}
 
+	gui->startFrame();
+
 	commandAllocators[currentBackBufferIndex]->Reset();
+}
+
+void ModuleD3D12::resize(unsigned new_width, unsigned new_height)
+{
+	WaitForSingleObject(event, INFINITE);
+
+	for (UINT i = 0; i < std::size(backBuffers); ++i) {
+		backBuffers[i].Reset();
+	}
+	swapChain.Get()->ResizeBuffers(FRAMES_IN_FLIGHT, new_width, new_height, DXGI_FORMAT_R8G8B8A8_UNORM, 0);
+
+	cretateRenderTargets();
+
 }
 
 void ModuleD3D12::present() 
