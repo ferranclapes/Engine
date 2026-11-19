@@ -8,12 +8,17 @@ class ModuleD3D12 : public Module
 public:
 	ModuleD3D12(HWND hwnd) : hwnd(hwnd) {}
 	bool init() override;
+	void flush();
 
 	void preRender() override;
 	void render() override {};
 	void present();
 	void postRender() override;
 
+	unsigned getWindowWidth() { return windowWidth; }
+	unsigned getWindowHeight() { return windowHeight; }
+
+	ID3D12Device5* getDevice() { return device.Get(); }
 	ID3D12GraphicsCommandList* getCommandList() { return commandList.Get(); }
 	ID3D12CommandAllocator* getCommandAllocator() { return commandAllocators[currentBackBufferIndex].Get(); }
 	ID3D12CommandQueue* getCommandQueue() { return commandQueue.Get(); }

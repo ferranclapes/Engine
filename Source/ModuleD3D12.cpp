@@ -92,6 +92,13 @@ bool ModuleD3D12::init()
     return true;
 }
 
+void ModuleD3D12::flush() 
+{
+	commandQueue->Signal(fence.Get(), ++fenceValue);
+	fence->SetEventOnCompletion(fenceValue, event);
+	WaitForSingleObject(event, INFINITE);
+}
+
 void ModuleD3D12::preRender()
 {
 	currentBackBufferIndex = swapChain->GetCurrentBackBufferIndex();
