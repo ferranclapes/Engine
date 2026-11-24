@@ -25,6 +25,7 @@ public:
 	ID3D12Resource* getCurrentBackBuffer() { return backBuffers[currentBackBufferIndex].Get(); }
 
 	D3D12_CPU_DESCRIPTOR_HANDLE getCurrentBackBufferRTV();
+	D3D12_CPU_DESCRIPTOR_HANDLE getDepthBufferDescriptor();
 
 private:
 	HWND hwnd;
@@ -46,6 +47,8 @@ private:
 
 	ComPtr<ID3D12DescriptorHeap> rtvHeap;
 	ComPtr<ID3D12Resource> backBuffers[FRAMES_IN_FLIGHT];
+	ComPtr<ID3D12Resource> depthBuffer;
+	ComPtr<ID3D12DescriptorHeap> depthDescriptorHeap;
 
 	ComPtr<IDXGISwapChain4> swapChain;
 
@@ -57,7 +60,8 @@ private:
 	bool createCommandList();
 	bool createCommandQueue();
 
-	bool cretateRenderTargets();
+	bool createRenderTargets();
+	bool createDepthBuffer();
 
 	bool createSwapChain();
 	bool createFence();
