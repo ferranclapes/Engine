@@ -99,3 +99,78 @@ ComPtr<ID3D12Resource> ModuleResources::createDefaultBuffer(const void* data, si
 
 	return defaultBuffer;
 }
+
+ComPtr<ID3D12Resource> ModuleResources::createTextureFromFile(const std::filesystem::path& path, bool defaultSRGB)
+{
+	const wchar_t* fileName = path.c_str();
+	ScratchImage image;
+	std::wstring ext = std::filesystem::path(path).extension();
+	HRESULT hr;
+	if (_wcsicmp(ext.c_str(), L".dds") == 0)
+		hr = LoadFromDDSFile(fileName, DDS_FLAGS_NONE, nullptr,
+			image);
+	else if (_wcsicmp(ext.c_str(), L".tga") == 0)
+		hr = LoadFromTGAFile(fileName, nullptr, image);
+	else
+		hr = LoadFromWICFile(fileName, WIC_FLAGS_NONE, nullptr,
+			image);
+	if (FAILED(hr)) return nullptr;
+
+	return createTextureFromImage(image, path.string().c_str());
+}
+
+ComPtr<ID3D12Resource> ModuleResources::createTextureFromImage(const ScratchImage& image, const char* name)
+{
+	ModuleD3D12* d3d12 = app->getD3D12();
+	ID3D12Device* device = d3d12->getDevice();
+
+	const TexMetadata metaData = image.GetMetadata();
+	ComPtr<ID3D12Resource> texture;
+	ComPtr<ID3D12Resource> upload;
+	ID3D12Resource* texturePtr = nullptr;
+
+	//Create the texture from the image
+	bool ok = SUCCEEDED(CreateTexture(device, image.GetMetadata(), &texturePtr));
+	if (ok)
+	{
+		texture = texturePtr;
+		texturePtr->Release();
+	}
+
+	//Create upload buffer
+	if (ok)
+	{
+		UINT64 size = GetRequiredIntermediateSize(texture.Get(), 0, UINT(image.GetImageCount()));
+		upload = createUploadBuffer(size);
+		ok = upload != nullptr;
+	}
+
+	//Prepare the data for the upload
+	if (ok) 
+	{
+		std::vector<D3D12_SUBRESOURCE_DATA> subresourcesData;
+		ok = SUCCEEDED(PrepareUpload(device, image.GetImages(), image.GetImageCount(), metaData, subresourcesData));
+		
+		ok = ok && UpdateSubresources(commandList.Get(), texture.Get(), upload.Get(), 0, 0, UINT(image.GetImageCount()), subresourcesData.data()) != 0;
+	}
+
+	if (ok)
+	{
+		CD3DX12_RESOURCE_BARRIER barrierToPixelShader = CD3DX12_RESOURCE_BARRIER::Transition(texture.Get(),D3D12_RESOURCE_STATE_COPY_DEST, D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+		commandList->ResourceBarrier(1, &barrierToPixelShader);
+		commandList->Close();
+
+		ID3D12CommandList* commandLists[] = { commandList.Get()};
+		d3d12->getCommandQueue()->ExecuteCommandLists(UINT(std::size(commandLists)), commandLists);
+
+		d3d12->flush();
+
+		commandAllocator->Reset();
+		ok = SUCCEEDED(commandList->Reset(commandAllocator.Get(), nullptr));
+
+		texture->SetName(std::wstring(name, name + strlen(name)).c_str());
+		return texture;
+	}
+
+	return ComPtr<ID3D12Resource>();
+}
