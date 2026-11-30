@@ -13,6 +13,7 @@ private:
 	std::unique_ptr<DebugDrawPass> debugDrawPass;
 
 	ComPtr<ID3D12Resource> dogTexture;
+	UINT dogSRVindex;
 
 public:
 	virtual bool init() override;

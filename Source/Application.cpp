@@ -3,7 +3,8 @@
 #include "ModuleInput.h"
 #include "ModuleD3D12.h"
 #include "ModuleResources.h"
-#include "Exercises/Exercise3.h"
+#include "ModuleShaderDescriptors.h"
+#include "Exercises/Exercise4.h"
 
 
 Application::Application(int argc, wchar_t** argv, void* hWnd)
@@ -11,7 +12,8 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     modules.push_back(new ModuleInput((HWND)hWnd));
 	modules.push_back(d3d12 = new ModuleD3D12((HWND)hWnd));
 	modules.push_back(resources = new ModuleResources());
-	modules.push_back(new Exercise3());
+	modules.push_back(shaderDescriptors = new ModuleShaderDescriptors());
+	modules.push_back(new Exercise4());
 }
 
 Application::~Application()

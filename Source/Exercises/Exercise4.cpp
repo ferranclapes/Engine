@@ -3,6 +3,7 @@
 
 #include "../ModuleD3D12.h"
 #include "../ModuleResources.h"
+#include "../ModuleShaderDescriptors.h"
 #include "../Application.h"
 #include "../ReadData.h"
 
@@ -14,7 +15,11 @@ bool Exercise4::init() {
 	// New for Exercise 4
 	if (ok) 
 	{
-
+		dogTexture = app->getResources()->createTextureFromFile(L"Assets/dog.dds", "Exercise4");
+		if (!dogTexture) {
+			LOG("Failed to load the texture.")
+		}
+		dogSRVindex = app->getShaderDescriptors()->createSRV(dogTexture.Get());
 	}
 	//===================
 
@@ -70,7 +75,14 @@ void Exercise4::render() {
 
 	commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
 
-	commandList->DrawInstanced(3, 1, 0, 0);
+	// New for Exercise 4
+	ID3D12DescriptorHeap* heaps[] = { app->getShaderDescriptors()->getHeap() };
+	commandList->SetDescriptorHeaps(1, heaps);
+
+	commandList->SetGraphicsRootDescriptorTable(1, app->getShaderDescriptors()->getGPUHandle(dogSRVindex));
+	//===================
+
+	commandList->DrawInstanced(6, 1, 0, 0);
 
 	dd::xzSquareGrid(-10.0f, 10.0f, 0.0f, 1.0f, dd::colors::LightGray);
 	dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 2.0f);
@@ -117,10 +129,23 @@ bool Exercise4::createRootSignature()
 {
 	CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
 
-	CD3DX12_ROOT_PARAMETER rootParameters;
-	rootParameters.InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0);
+	// New for Exercise 4
+	CD3DX12_ROOT_PARAMETER rootParameters[2];
+	CD3DX12_DESCRIPTOR_RANGE srvRange;
+	srvRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0);
+	rootParameters[0].InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0);
+	rootParameters[1].InitAsDescriptorTable(1, &srvRange, D3D12_SHADER_VISIBILITY_PIXEL);
 
-	rootSignatureDesc.Init(1, &rootParameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+	CD3DX12_STATIC_SAMPLER_DESC linearWrapSampler;
+	linearWrapSampler.Init(0,
+		D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+		D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+		D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+		D3D12_TEXTURE_ADDRESS_MODE_WRAP);
+
+	rootSignatureDesc.Init(2, rootParameters, 1, &linearWrapSampler, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+	//===================
+
 
 	ComPtr<ID3DBlob> blob;
 	if (FAILED(D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1, &blob, nullptr)))
@@ -143,7 +168,7 @@ bool Exercise4::createPSO() {
 
 	D3D12_INPUT_ELEMENT_DESC inputLayout[] = { 
 		{ "MY_POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 },
-		{ "TEXTCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
+		{ "TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0 }
 	};
 
 	D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc = {};

@@ -9,6 +9,7 @@
 class Module;
 class ModuleD3D12;
 class ModuleResources;
+class ModuleShaderDescriptors;
 
 class Application
 {
@@ -31,6 +32,7 @@ public:
 
     ModuleD3D12* getD3D12() { return d3d12; }
 	ModuleResources* getResources() { return resources; }
+	ModuleShaderDescriptors* getShaderDescriptors() { return shaderDescriptors; }
 
 private:
     enum { MAX_FPS_TICKS = 30 };
@@ -47,6 +49,7 @@ private:
 
 	ModuleD3D12* d3d12 = nullptr;
     ModuleResources* resources = nullptr;
+	ModuleShaderDescriptors* shaderDescriptors = nullptr;
 };
 
 extern Application* app;
