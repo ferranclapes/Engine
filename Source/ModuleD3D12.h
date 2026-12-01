@@ -9,6 +9,8 @@ class ModuleD3D12 : public Module
 {
 public:
 	ModuleD3D12(HWND hwnd_);
+	~ModuleD3D12() override;
+
 	bool init() override;
 
 	void resize(unsigned new_width, unsigned new_height) override;

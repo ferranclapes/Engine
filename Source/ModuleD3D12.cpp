@@ -4,6 +4,28 @@
 
 
 ModuleD3D12::ModuleD3D12(HWND hwnd_) : hwnd(hwnd_) {}
+ModuleD3D12::~ModuleD3D12()
+{
+	if (fence && commandQueue)
+	{
+		const unsigned value = ++fenceValue;
+		commandQueue->Signal(fence.Get(), value);
+		if (fence->GetCompletedValue() < value)
+		{
+			fence->SetEventOnCompletion(value, event);
+			WaitForSingleObject(event, INFINITE);
+		}
+	}
+
+	delete gui;
+	gui = nullptr;
+
+	if (event)
+	{
+		CloseHandle(event);
+		event = nullptr;
+	}
+}
 
 bool ModuleD3D12::init() 
 {
@@ -115,9 +137,17 @@ void ModuleD3D12::preRender()
 
 void ModuleD3D12::resize(unsigned new_width, unsigned new_height)
 {
-	WaitForSingleObject(event, INFINITE);
+	if (new_width == 0 || new_height == 0) return;
 
-	for (UINT i = 0; i < std::size(backBuffers); ++i) {
+	const unsigned value = ++fenceValue;
+	commandQueue->Signal(fence.Get(), value);
+	if (fence->GetCompletedValue() < value) 
+	{
+		fence->SetEventOnCompletion(value, event);
+		WaitForSingleObject(event, INFINITE);
+	}
+
+	for (UINT i = 0; i < FRAMES_IN_FLIGHT; ++i) {
 		backBuffers[i].Reset();
 	}
 	swapChain.Get()->ResizeBuffers(FRAMES_IN_FLIGHT, new_width, new_height, DXGI_FORMAT_R8G8B8A8_UNORM, 0);
