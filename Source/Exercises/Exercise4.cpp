@@ -2,6 +2,7 @@
 #include "Exercise4.h"
 
 #include "../ModuleD3D12.h"
+#include "../ImGuiPass.h"
 #include "../ModuleResources.h"
 #include "../ModuleShaderDescriptors.h"
 #include "../Application.h"
@@ -38,6 +39,7 @@ void Exercise4::render() {
 	ID3D12GraphicsCommandList* commandList = d3d12->getCommandList();
 	ID3D12CommandAllocator* commandAllocator = d3d12->getCommandAllocator();
 	ID3D12Resource* backBuffer = d3d12->getCurrentBackBuffer();
+	ImGuiPass* gui = d3d12->getGui();
 	auto rtvHandle = d3d12->getCurrentBackBufferRTV();
 	unsigned windowWidth = d3d12->getWindowWidth();
 	unsigned windowHeight = d3d12->getWindowHeight();
@@ -88,6 +90,12 @@ void Exercise4::render() {
 	dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 2.0f);
 
 	debugDrawPass->record(commandList, windowWidth, windowHeight, view, projection);
+
+
+	if (ImGui::Begin("Exercise 4"))
+		ImGui::Text("Hello from ImGui");
+	ImGui::End();
+	gui->record(commandList);
 
 	commandList->ResourceBarrier(1, &barrierToPresent);
 

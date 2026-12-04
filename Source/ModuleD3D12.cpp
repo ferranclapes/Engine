@@ -162,9 +162,14 @@ void ModuleD3D12::resize(unsigned new_width, unsigned new_height)
 	for (UINT i = 0; i < FRAMES_IN_FLIGHT; ++i) {
 		backBuffers[i].Reset();
 	}
+
+	windowHeight = new_height;
+	windowWidth = new_width;
+
 	swapChain.Get()->ResizeBuffers(FRAMES_IN_FLIGHT, new_width, new_height, DXGI_FORMAT_R8G8B8A8_UNORM, 0);
 
-	cretateRenderTargets();
+	createRenderTargets();
+	createDepthBuffer();
 
 }
 
