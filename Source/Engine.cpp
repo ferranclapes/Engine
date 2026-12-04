@@ -226,6 +226,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         }
         else {
             app->setPaused(false);
+            app->resize(LOWORD(lParam), HIWORD(lParam));
         }
         break;
     case WM_SYSKEYDOWN:

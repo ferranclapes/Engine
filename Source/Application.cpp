@@ -77,3 +77,9 @@ bool Application::cleanUp()
 
 	return ret;
 }
+
+void Application::resize(unsigned new_width, unsigned new_height) {
+
+    for (auto it = modules.begin(); it != modules.end(); ++it)
+        (*it)->resize(new_width, new_height);
+}

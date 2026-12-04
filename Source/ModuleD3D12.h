@@ -3,12 +3,18 @@
 #include "Module.h"
 #include <dxgi1_6.h>
 
+class ImGuiPass;
+
 class ModuleD3D12 : public Module
 {
 public:
-	ModuleD3D12(HWND hwnd) : hwnd(hwnd) {}
+	ModuleD3D12(HWND hwnd_);
+	~ModuleD3D12() override;
+
 	bool init() override;
 	void flush();
+
+	void resize(unsigned new_width, unsigned new_height) override;
 
 	void preRender() override;
 	void render() override {};
@@ -26,6 +32,8 @@ public:
 
 	D3D12_CPU_DESCRIPTOR_HANDLE getCurrentBackBufferRTV();
 	D3D12_CPU_DESCRIPTOR_HANDLE getDepthBufferDescriptor();
+
+	ImGuiPass* getGui() { return gui; }
 
 private:
 	HWND hwnd;
@@ -53,6 +61,8 @@ private:
 	ComPtr<IDXGISwapChain4> swapChain;
 
 	unsigned currentBackBufferIndex = 0;
+
+	ImGuiPass* gui;
 
 
 private:

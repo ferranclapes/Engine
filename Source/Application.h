@@ -22,6 +22,8 @@ public:
 	void         update();
 	bool         cleanUp();
 
+    void         resize(unsigned new_width, unsigned new_height);
+
     
     float                       getFPS() const { return 1000.0f * float(MAX_FPS_TICKS) / tickSum; }
     float                       getAvgElapsedMs() const { return tickSum / float(MAX_FPS_TICKS); }

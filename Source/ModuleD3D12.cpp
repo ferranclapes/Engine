@@ -1,5 +1,31 @@
 #include "Globals.h"
 #include "ModuleD3D12.h"
+#include "ImGuiPass.h"
+
+
+ModuleD3D12::ModuleD3D12(HWND hwnd_) : hwnd(hwnd_) {}
+ModuleD3D12::~ModuleD3D12()
+{
+	if (fence && commandQueue)
+	{
+		const unsigned value = ++fenceValue;
+		commandQueue->Signal(fence.Get(), value);
+		if (fence->GetCompletedValue() < value)
+		{
+			fence->SetEventOnCompletion(value, event);
+			WaitForSingleObject(event, INFINITE);
+		}
+	}
+
+	delete gui;
+	gui = nullptr;
+
+	if (event)
+	{
+		CloseHandle(event);
+		event = nullptr;
+	}
+}
 
 bool ModuleD3D12::init() 
 {
@@ -77,6 +103,7 @@ bool ModuleD3D12::init()
 		return false;
 	}
 
+	gui = new ImGuiPass(device.Get(), hwnd, {}, {});
 	if (!createDepthBuffer())
 	{
 		LOG("Failed to create depth buffer");
@@ -115,7 +142,30 @@ void ModuleD3D12::preRender()
 		WaitForSingleObject(event, INFINITE);
 	}
 
+	gui->startFrame();
+
 	commandAllocators[currentBackBufferIndex]->Reset();
+}
+
+void ModuleD3D12::resize(unsigned new_width, unsigned new_height)
+{
+	if (new_width == 0 || new_height == 0) return;
+
+	const unsigned value = ++fenceValue;
+	commandQueue->Signal(fence.Get(), value);
+	if (fence->GetCompletedValue() < value) 
+	{
+		fence->SetEventOnCompletion(value, event);
+		WaitForSingleObject(event, INFINITE);
+	}
+
+	for (UINT i = 0; i < FRAMES_IN_FLIGHT; ++i) {
+		backBuffers[i].Reset();
+	}
+	swapChain.Get()->ResizeBuffers(FRAMES_IN_FLIGHT, new_width, new_height, DXGI_FORMAT_R8G8B8A8_UNORM, 0);
+
+	cretateRenderTargets();
+
 }
 
 void ModuleD3D12::present() 
