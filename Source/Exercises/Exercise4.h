@@ -3,6 +3,9 @@
 #include "../Module.h"
 #include "DebugDrawPass.h"
 
+#include "../ModuleSamplers.h"
+
+
 class Exercise4 : public Module
 {
 private:
@@ -14,6 +17,8 @@ private:
 
 	ComPtr<ID3D12Resource> dogTexture;
 	UINT dogSRVindex;
+
+	int sampler = int(ModuleSamplers::LINEAR_WRAP);
 
 public:
 	virtual bool init() override;

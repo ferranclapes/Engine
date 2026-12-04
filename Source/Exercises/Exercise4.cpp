@@ -39,6 +39,7 @@ void Exercise4::render() {
 	ID3D12GraphicsCommandList* commandList = d3d12->getCommandList();
 	ID3D12CommandAllocator* commandAllocator = d3d12->getCommandAllocator();
 	ID3D12Resource* backBuffer = d3d12->getCurrentBackBuffer();
+	ModuleSamplers* samplers = app->getSamplers();
 	ImGuiPass* gui = d3d12->getGui();
 	auto rtvHandle = d3d12->getCurrentBackBufferRTV();
 	unsigned windowWidth = d3d12->getWindowWidth();
@@ -78,10 +79,11 @@ void Exercise4::render() {
 	commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
 
 	// New for Exercise 4
-	ID3D12DescriptorHeap* heaps[] = { app->getShaderDescriptors()->getHeap() };
-	commandList->SetDescriptorHeaps(1, heaps);
+	ID3D12DescriptorHeap* heaps[] = { app->getShaderDescriptors()->getHeap(), samplers->getHeap()};
+	commandList->SetDescriptorHeaps(2, heaps);
 
 	commandList->SetGraphicsRootDescriptorTable(1, app->getShaderDescriptors()->getGPUHandle(dogSRVindex));
+	commandList->SetGraphicsRootDescriptorTable(2, app->getSamplers()->getGPUHandle(ModuleSamplers::Type(sampler)));
 	//===================
 
 	commandList->DrawInstanced(6, 1, 0, 0);
@@ -138,12 +140,17 @@ bool Exercise4::createRootSignature()
 	CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
 
 	// New for Exercise 4
-	CD3DX12_ROOT_PARAMETER rootParameters[2];
-	CD3DX12_DESCRIPTOR_RANGE srvRange;
+	CD3DX12_ROOT_PARAMETER rootParameters[3] = {};
+	CD3DX12_DESCRIPTOR_RANGE srvRange, samplerRange;
 	srvRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0);
-	rootParameters[0].InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0);
-	rootParameters[1].InitAsDescriptorTable(1, &srvRange, D3D12_SHADER_VISIBILITY_PIXEL);
+	samplerRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 1, 0);
 
+	rootParameters[0].InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
+	rootParameters[1].InitAsDescriptorTable(1, &srvRange, D3D12_SHADER_VISIBILITY_PIXEL);
+	rootParameters[2].InitAsDescriptorTable(1, &samplerRange, D3D12_SHADER_VISIBILITY_PIXEL);
+
+
+	/* STATIC SAMPLER
 	CD3DX12_STATIC_SAMPLER_DESC linearWrapSampler;
 	linearWrapSampler.Init(0,
 		D3D12_FILTER_MIN_MAG_MIP_LINEAR,
@@ -151,7 +158,10 @@ bool Exercise4::createRootSignature()
 		D3D12_TEXTURE_ADDRESS_MODE_WRAP,
 		D3D12_TEXTURE_ADDRESS_MODE_WRAP);
 
-	rootSignatureDesc.Init(2, rootParameters, 1, &linearWrapSampler, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+	rootSignatureDesc.Init(2, rootParameters, 1, &linearWrapSampler, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT)
+	*/
+
+	rootSignatureDesc.Init(3, rootParameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 	//===================
 
 
