@@ -77,3 +77,16 @@ bool ModuleSamplers::CreateDefaultSampler(ID3D12Device* device)
 
 	return true;
 }
+
+const char* const ModuleSamplers::typesNames[COUNT] =
+{
+    "Linear wrap",
+    "Point wrap",
+    "Linear clamp",
+    "Point clamp",
+};
+
+const char* ModuleSamplers::getTypeName(Type type)
+{
+    return typesNames[type];
+}

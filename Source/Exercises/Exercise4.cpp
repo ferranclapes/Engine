@@ -33,6 +33,11 @@ bool Exercise4::init() {
 	return ok;
 }
 
+
+void Exercise4::update() {
+	fpsGraph.update();
+}
+
 void Exercise4::render() {
 	ModuleD3D12* d3d12 = app->getD3D12();
 	ID3D12Device* device = d3d12->getDevice();
@@ -40,7 +45,6 @@ void Exercise4::render() {
 	ID3D12CommandAllocator* commandAllocator = d3d12->getCommandAllocator();
 	ID3D12Resource* backBuffer = d3d12->getCurrentBackBuffer();
 	ModuleSamplers* samplers = app->getSamplers();
-	ImGuiPass* gui = d3d12->getGui();
 	auto rtvHandle = d3d12->getCurrentBackBufferRTV();
 	unsigned windowWidth = d3d12->getWindowWidth();
 	unsigned windowHeight = d3d12->getWindowHeight();
@@ -88,16 +92,12 @@ void Exercise4::render() {
 
 	commandList->DrawInstanced(6, 1, 0, 0);
 
-	dd::xzSquareGrid(-10.0f, 10.0f, 0.0f, 1.0f, dd::colors::LightGray);
-	dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 2.0f);
+	if (showGrid) dd::xzSquareGrid(-100.0f, 100.0f, 0.0f, 1.0f, dd::colors::LightGray);
+	if (showAxis) dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 2.0f);
 
 	debugDrawPass->record(commandList, windowWidth, windowHeight, view, projection);
 
-
-	if (ImGui::Begin("Exercise 4"))
-		ImGui::Text("Hello from ImGui");
-	ImGui::End();
-	gui->record(commandList);
+	drawGUI(d3d12->getGui(), commandList);
 
 	commandList->ResourceBarrier(1, &barrierToPresent);
 
@@ -106,6 +106,41 @@ void Exercise4::render() {
 	d3d12->getCommandQueue()->ExecuteCommandLists(UINT(std::size(commandLists)), commandLists);
 
 	d3d12->present();
+}
+
+void Exercise4::drawGUI(ImGuiPass* gui, ID3D12GraphicsCommandList* commandList)
+{
+	if (ImGui::Begin("Exercise 4"))
+	{
+		fpsGraph.draw(false);
+
+		if (ImGui::CollapsingHeader("Debug Draw Options"))
+		{
+			ImGui::Checkbox("Grid", &showGrid);
+			ImGui::SameLine();
+			ImGui::Checkbox("Axis", &showAxis);
+		}
+
+		if (ImGui::CollapsingHeader("Sampler Options"))
+		{
+			ImGui::Text("Sampler");
+			ImGui::SameLine();
+			if (ImGui::BeginCombo("##sampler", ModuleSamplers::getTypeName(ModuleSamplers::Type(sampler))))
+			{
+				for (int i = 0; i < int(ModuleSamplers::getTypesCount()); ++i)
+				{
+					bool isSelected = (sampler == i);
+					if (ImGui::Selectable(ModuleSamplers::getTypeName(ModuleSamplers::Type(i)), isSelected))
+						sampler = i;
+					if (isSelected)
+						ImGui::SetItemDefaultFocus();
+				}
+				ImGui::EndCombo();
+			}
+		}
+	}
+	ImGui::End();
+	gui->record(commandList);
 }
 
 bool Exercise4::createVertexBuffer() {

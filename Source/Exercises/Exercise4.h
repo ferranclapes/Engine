@@ -4,7 +4,9 @@
 #include "DebugDrawPass.h"
 
 #include "../ModuleSamplers.h"
+#include "../FPSGraph.h"
 
+class ImGuiPass;
 
 class Exercise4 : public Module
 {
@@ -20,11 +22,18 @@ private:
 
 	int sampler = int(ModuleSamplers::LINEAR_WRAP);
 
+	//GUI
+	bool showGrid = true;
+	bool showAxis = true;
+	FPSGraph fpsGraph;
+
 public:
 	virtual bool init() override;
 	virtual void render() override;
 
 private:
+	void drawGUI(ImGuiPass* gui, ID3D12GraphicsCommandList* commandList);
+
 	bool createVertexBuffer();
 	bool createRootSignature();
 	bool createPSO();
