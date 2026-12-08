@@ -11,6 +11,7 @@ class ModuleD3D12;
 class ModuleResources;
 class ModuleShaderDescriptors;
 class ModuleSamplers;
+class ModuleCamera;
 
 class Application
 {
@@ -37,6 +38,7 @@ public:
 	ModuleResources* getResources() { return resources; }
 	ModuleShaderDescriptors* getShaderDescriptors() { return shaderDescriptors; }
     ModuleSamplers* getSamplers() { return samplers; }
+	ModuleCamera* getCamera() { return camera; }
 private:
     enum { MAX_FPS_TICKS = 30 };
     typedef std::array<uint64_t, MAX_FPS_TICKS> TickList;
@@ -54,6 +56,7 @@ private:
     ModuleResources* resources = nullptr;
 	ModuleShaderDescriptors* shaderDescriptors = nullptr;
     ModuleSamplers* samplers = nullptr;
+	ModuleCamera* camera = nullptr;
 };
 
 extern Application* app;

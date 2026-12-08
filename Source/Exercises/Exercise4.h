@@ -30,6 +30,7 @@ private:
 public:
 	virtual bool init() override;
 	virtual void render() override;
+	virtual void update() override;
 
 private:
 	void drawGUI(ImGuiPass* gui, ID3D12GraphicsCommandList* commandList);

@@ -5,6 +5,7 @@
 #include "ModuleResources.h"
 #include "ModuleShaderDescriptors.h"
 #include "ModuleSamplers.h"
+#include "ModuleCamera.h"
 #include "Exercises/Exercise4.h"
 
 
@@ -15,6 +16,7 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
 	modules.push_back(resources = new ModuleResources());
 	modules.push_back(shaderDescriptors = new ModuleShaderDescriptors());
 	modules.push_back(samplers = new ModuleSamplers());
+	modules.push_back(camera = new ModuleCamera());
 	modules.push_back(new Exercise4());
 }
 

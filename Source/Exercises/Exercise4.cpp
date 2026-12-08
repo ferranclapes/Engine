@@ -7,6 +7,7 @@
 #include "../ModuleShaderDescriptors.h"
 #include "../Application.h"
 #include "../ReadData.h"
+#include "../ModuleCamera.h"
 
 bool Exercise4::init() {
 	bool ok = createVertexBuffer();
@@ -59,9 +60,10 @@ void Exercise4::render() {
 
 	commandList->ResourceBarrier(1, &barrierToRender);
 
+
 	Matrix model = Matrix::Identity;
-	Matrix view = Matrix::CreateLookAt(Vector3(0.0f, 10.0f, 10.0f), Vector3::Zero, Vector3::Up);
-	Matrix projection = Matrix::CreatePerspectiveFieldOfView(XM_PIDIV4, float(windowWidth) / float(windowHeight), 0.1f, 100.0f);
+	Matrix view = app->getCamera()->getViewMatrix();
+	Matrix projection = app->getCamera()->getProjectionMatrix()	;
 	Matrix mvp = (model * view * projection).Transpose();
 
 	D3D12_CPU_DESCRIPTOR_HANDLE dsv = d3d12->getDepthBufferDescriptor();
