@@ -111,7 +111,7 @@ void Exercise4::render() {
 
 void Exercise4::drawGUI(ImGuiPass* gui, ID3D12GraphicsCommandList* commandList)
 {
-	if (ImGui::Begin("Exercise 4"))
+	if (ImGui::Begin("Editor window"))
 	{
 		fpsGraph.draw(false);
 
