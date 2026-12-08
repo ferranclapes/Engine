@@ -34,7 +34,6 @@ bool Exercise4::init() {
 	return ok;
 }
 
-
 void Exercise4::update() {
 	fpsGraph.update();
 }

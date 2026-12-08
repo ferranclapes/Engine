@@ -116,6 +116,14 @@ ComPtr<ID3D12Resource> ModuleResources::createTextureFromFile(const std::filesys
 			image);
 	if (FAILED(hr)) return nullptr;
 
+	const TexMetadata& metadata = image.GetMetadata();
+	if (metadata.mipLevels == 1 && !IsCompressed(metadata.format))
+	{
+		ScratchImage mipChain;
+		if (SUCCEEDED(GenerateMipMaps(image.GetImages(), image.GetImageCount(), image.GetMetadata(), TEX_FILTER_DEFAULT, 0, mipChain)))
+			image = std::move(mipChain);
+	}
+
 	return createTextureFromImage(image, path.string().c_str());
 }
 
