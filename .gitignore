@@ -365,3 +365,6 @@ FodyWeavers.xsd
 # Allow WinPixEventRunTime binaries
 !Engine/3rdParty/WinPixEventRunTime/bin/
 !Engine/3rdParty/WinPixEventRunTime/bin/**
+
+#imGui
+Game/imgui.ini
