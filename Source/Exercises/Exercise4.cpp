@@ -140,6 +140,24 @@ void Exercise4::drawGUI(ImGuiPass* gui, ID3D12GraphicsCommandList* commandList)
 				ImGui::EndCombo();
 			}
 		}
+
+		if (ImGui::CollapsingHeader("Camera Options"))
+		{
+			ModuleCamera* camera = app->getCamera();
+			float fov = XMConvertToDegrees(camera->getFOV());
+			ImGui::SliderFloat("FOV", &fov, 1.0f, 179.0f);
+			camera->setFOV(XMConvertToRadians(fov));
+
+			float nearPlane = camera->getNearPlane();
+			ImGui::SliderFloat("Near Plane", &nearPlane, 0.1f, 100.0f);
+			float farPlane = camera->getFarPlane();
+			ImGui::SliderFloat("Far Plane", &farPlane, 0.1f, 1000.0f);
+			camera->setPlaneDistances(nearPlane, farPlane);
+
+			float cameraSpeed = camera->getCameraSpeed();
+			ImGui::SliderFloat("Camera Speed", &cameraSpeed, 0.1f, 100.0f);
+			camera->setCameraSpeed(cameraSpeed);
+		}
 	}
 	ImGui::End();
 	gui->record(commandList);

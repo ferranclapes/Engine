@@ -97,6 +97,9 @@ void ModuleCamera::update()
 
 	if (keyboardState.F)
 	{
+		Vector3 dir = (position - focusPoint);
+		dir.Normalize();
+		setPosition(focusPoint + dir * focusDistance);
 		setLookAt(focusPoint, Vector3::Up);
 	}
 

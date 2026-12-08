@@ -10,15 +10,21 @@ public:
 
 	void resize(unsigned new_width, unsigned new_height) override;
 
-	void setFOV(float fov) { xfov = XMConvertToRadians(fov); }
+	void setFOV(float fov) { xfov = fov; }
 	void setAspectRatio(float aspectRatio) { this->aspectRatio = aspectRatio; }
 	void setPlaneDistances(float nearPlane, float farPlane) { 
 		this->nearPlane = nearPlane; 
 		this->farPlane = farPlane; 
 	}
+	void setCameraSpeed(float speed) { cameraSpeed = speed; }
 	void setPosition(const Vector3& newPosition);
 	void setRotation(const Quaternion& newRotation);
 	void setLookAt(const Vector3& target, const Vector3& up = Vector3::Up);
+
+	float getFOV() const { return xfov; }
+	float getNearPlane() const { return nearPlane; }
+	float getFarPlane() const { return farPlane; }
+	float getCameraSpeed() const { return cameraSpeed; }
 
 	Matrix getProjectionMatrix() const;
 	Matrix getViewMatrix() const { return viewMatrix; }
@@ -46,6 +52,7 @@ private:
 
 	//Temporary focus/orbit point. Will later be replaced by the selected geometry in the scene.
 	Vector3 focusPoint = Vector3::Zero;
+	float focusDistance = 5.0f;
 
 	UINT64 lastMilis;
 
