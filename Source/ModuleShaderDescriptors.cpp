@@ -25,20 +25,25 @@ bool ModuleShaderDescriptors::init()
 
 UINT ModuleShaderDescriptors::createSRV(ID3D12Resource* resource)
 {
+	_ASSERTE(nextFreeSlot < MAX_DESCRIPTORS);
+	_ASSERTE(resource != nullptr);
+
 	UINT index = nextFreeSlot++;
 	app->getD3D12()->getDevice()->CreateShaderResourceView(resource, nullptr, getCPUHandle(index));
 	return index;
 }
 
-D3D12_CPU_DESCRIPTOR_HANDLE ModuleShaderDescriptors::getCPUHandle(UINT index)
+D3D12_CPU_DESCRIPTOR_HANDLE ModuleShaderDescriptors::getCPUHandle(UINT index) const
 {
+	_ASSERT(index < nextFreeSlot);
 	D3D12_CPU_DESCRIPTOR_HANDLE handle = heap->GetCPUDescriptorHandleForHeapStart();
 	handle.ptr += index * descriptorSize;
 	return handle;
 }
 
-D3D12_GPU_DESCRIPTOR_HANDLE ModuleShaderDescriptors::getGPUHandle(UINT index)
+D3D12_GPU_DESCRIPTOR_HANDLE ModuleShaderDescriptors::getGPUHandle(UINT index) const
 {
+	_ASSERT(index < nextFreeSlot);
 	D3D12_GPU_DESCRIPTOR_HANDLE handle = heap->GetGPUDescriptorHandleForHeapStart();
 	handle.ptr += index * descriptorSize;
 	return handle;

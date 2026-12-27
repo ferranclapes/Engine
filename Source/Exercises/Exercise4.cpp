@@ -29,13 +29,24 @@ bool Exercise4::init() {
 	{
 		ModuleD3D12* d3d12 = app->getD3D12();
 		debugDrawPass = std::make_unique<DebugDrawPass>(d3d12->getDevice(), d3d12->getCommandQueue());
+		gui = std::make_unique<ImGuiPass>(d3d12->getDevice(), d3d12->getHWND());
 	}
 
 	return ok;
 }
 
+bool Exercise4::cleanUp() {
+	debugDrawPass.reset();
+	gui.reset();
+	return true;
+}
+
 void Exercise4::update() {
 	fpsGraph.update();
+}
+
+void Exercise4::preRender() {
+	gui->startFrame();
 }
 
 void Exercise4::render() {
@@ -98,7 +109,7 @@ void Exercise4::render() {
 
 	debugDrawPass->record(commandList, windowWidth, windowHeight, view, projection);
 
-	drawGUI(d3d12->getGui(), commandList);
+	drawGUI(commandList);
 
 	commandList->ResourceBarrier(1, &barrierToPresent);
 
@@ -109,7 +120,7 @@ void Exercise4::render() {
 	d3d12->present();
 }
 
-void Exercise4::drawGUI(ImGuiPass* gui, ID3D12GraphicsCommandList* commandList)
+void Exercise4::drawGUI(ID3D12GraphicsCommandList* commandList)
 {
 	if (ImGui::Begin("Editor window"))
 	{

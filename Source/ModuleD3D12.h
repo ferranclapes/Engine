@@ -3,8 +3,6 @@
 #include "Module.h"
 #include <dxgi1_6.h>
 
-class ImGuiPass;
-
 class ModuleD3D12 : public Module
 {
 public:
@@ -21,10 +19,11 @@ public:
 	void present();
 	void postRender() override;
 
-	unsigned getWindowWidth() { return windowWidth; }
-	unsigned getWindowHeight() { return windowHeight; }
+    unsigned getWindowWidth() const { return windowWidth; }
+	unsigned getWindowHeight() const { return windowHeight; }
 
-	ID3D12Device5* getDevice() { return device.Get(); }
+	ID3D12Device5* getDevice() const { return device.Get(); }
+	HWND getHWND() const { return hwnd; }
 	ID3D12GraphicsCommandList* getCommandList() { return commandList.Get(); }
 	ID3D12CommandAllocator* getCommandAllocator() { return commandAllocators[currentBackBufferIndex].Get(); }
 	ID3D12CommandQueue* getCommandQueue() { return commandQueue.Get(); }
@@ -32,8 +31,6 @@ public:
 
 	D3D12_CPU_DESCRIPTOR_HANDLE getCurrentBackBufferRTV();
 	D3D12_CPU_DESCRIPTOR_HANDLE getDepthBufferDescriptor();
-
-	ImGuiPass* getGui() { return gui; }
 
 private:
 	HWND hwnd;
@@ -61,8 +58,6 @@ private:
 	ComPtr<IDXGISwapChain4> swapChain;
 
 	unsigned currentBackBufferIndex = 0;
-
-	ImGuiPass* gui;
 
 
 private:

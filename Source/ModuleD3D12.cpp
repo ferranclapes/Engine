@@ -1,6 +1,5 @@
 #include "Globals.h"
 #include "ModuleD3D12.h"
-#include "ImGuiPass.h"
 
 
 ModuleD3D12::ModuleD3D12(HWND hwnd_) : hwnd(hwnd_) {}
@@ -16,9 +15,6 @@ ModuleD3D12::~ModuleD3D12()
 			WaitForSingleObject(event, INFINITE);
 		}
 	}
-
-	delete gui;
-	gui = nullptr;
 
 	if (event)
 	{
@@ -103,7 +99,6 @@ bool ModuleD3D12::init()
 		return false;
 	}
 
-	gui = new ImGuiPass(device.Get(), hwnd, {}, {});
 	if (!createDepthBuffer())
 	{
 		LOG("Failed to create depth buffer");
@@ -141,8 +136,6 @@ void ModuleD3D12::preRender()
 		fence->SetEventOnCompletion(fenceValues[currentBackBufferIndex], event);
 		WaitForSingleObject(event, INFINITE);
 	}
-
-	gui->startFrame();
 
 	commandAllocators[currentBackBufferIndex]->Reset();
 }

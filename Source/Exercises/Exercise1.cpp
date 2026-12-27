@@ -5,12 +5,16 @@
 #include "../ModuleD3D12.h"
 #include "../Application.h"
 
+bool Exercise1::init() {
+	ModuleD3D12* d3d12 = app->getD3D12();
+	gui = std::make_unique<ImGuiPass>(d3d12->getDevice(), d3d12->getHWND());
+	return true;
+}
 
 void Exercise1::render() {
 	ModuleD3D12* d3d12 = app->getD3D12();
 	ID3D12GraphicsCommandList* commandList = d3d12->getCommandList();
 	ID3D12Resource* backBuffer = d3d12->getCurrentBackBuffer();
-	ImGuiPass* gui = d3d12->getGui();
 	auto backBufferHandel = d3d12->getCurrentBackBufferRTV();
 
 	commandList->Reset(d3d12->getCommandAllocator(), nullptr);

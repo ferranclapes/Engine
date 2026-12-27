@@ -7,11 +7,11 @@ class ModuleShaderDescriptors : public Module
 public:
 	bool init() override;
 
-	ID3D12DescriptorHeap* getHeap() { return heap.Get(); }
+	ID3D12DescriptorHeap* getHeap() const { return heap.Get(); }
 
 	UINT createSRV(ID3D12Resource* resource);
-	D3D12_GPU_DESCRIPTOR_HANDLE getGPUHandle(UINT handle);
-	D3D12_CPU_DESCRIPTOR_HANDLE getCPUHandle(UINT handle);
+	D3D12_GPU_DESCRIPTOR_HANDLE getGPUHandle(UINT handle) const;
+	D3D12_CPU_DESCRIPTOR_HANDLE getCPUHandle(UINT handle) const;
 
 
 private:
